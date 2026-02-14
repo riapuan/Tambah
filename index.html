@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic Math Princess Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #fdf2f8 0%, #f5f3ff 100%);
+            min-height: 100vh;
+        }
+        .princess-font { font-family: 'Fredoka', sans-serif; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 2px solid #f9a8d4;
+            box-shadow: 0 10px 25px -5px rgba(244, 114, 182, 0.3);
+        }
+        .btn-magic {
+            background: linear-gradient(to right, #ec4899, #8b5cf6);
+            transition: all 0.3s ease;
+        }
+        .btn-magic:hover:not(:disabled) {
+            transform: scale(1.03) translateY(-2px);
+            box-shadow: 0 4px 15px rgba(236, 72, 153, 0.4);
+        }
+        .btn-magic:active { transform: scale(0.98); }
+        .sparkle {
+            animation: sparkleAnim 2s infinite;
+        }
+        @keyframes sparkleAnim {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+    </style>
+</head>
+<body class="p-4 flex flex-col items-center">
+
+    <div id="game-container" class="w-full max-w-2xl mt-4 md:mt-10">
+        <!-- Header Controls -->
+        <div class="flex justify-between items-center mb-6 w-full">
+            <button onclick="toggleLanguage()" class="bg-white border-2 border-purple-200 px-4 py-2 rounded-full text-purple-600 font-bold text-sm shadow-sm hover:bg-purple-50 transition-all">
+                🌐 <span id="lang-label">English Mode</span>
+            </button>
+            <div class="flex items-center gap-2">
+                <span class="sparkle text-xl">✨</span>
+                <span class="text-pink-500 font-bold princess-font" id="top-title">Math Princess</span>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="glass-card rounded-3xl p-10 text-center animate-fade-in">
+            <div class="text-6xl mb-6">👑</div>
+            <h1 class="text-3xl font-bold text-pink-600 mb-4 princess-font" id="welcome-title">Magic Math Challenge</h1>
+            <p class="text-gray-600 mb-8" id="welcome-desc">Selamat datang, Princess! Siap menaklukkan 25 tantangan angka ajaib?</p>
+            <button onclick="startGame()" class="btn-magic text-white px-10 py-4 rounded-2xl font-bold text-xl shadow-lg uppercase tracking-wide">
+                Start Mission 💖
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden glass-card rounded-3xl p-6 md:p-8">
+            <!-- Top Progress -->
+            <div class="flex justify-between items-center mb-6">
+                <div class="flex gap-1" id="heart-container"></div>
+                <div class="text-right">
+                    <p class="text-[10px] uppercase font-bold text-purple-400 tracking-widest" id="quest-label">Question</p>
+                    <p id="progress-text" class="text-xl font-bold text-purple-600">01 / 25</p>
+                </div>
+            </div>
+
+            <!-- Question Area -->
+            <div class="min-h-[140px] flex items-center justify-center text-center mb-8 px-4">
+                <h2 id="question-text" class="text-xl md:text-2xl font-semibold text-gray-800 leading-relaxed"></h2>
+            </div>
+
+            <!-- Input Area -->
+            <div class="space-y-4 mb-8">
+                <div class="relative">
+                    <input type="text" id="answer-input" placeholder="..." 
+                           class="w-full p-5 bg-white border-2 border-pink-100 rounded-2xl text-center text-2xl font-bold text-pink-600 focus:border-pink-400 focus:ring-4 focus:ring-pink-100 outline-none transition-all">
+                </div>
+                <button id="submit-btn" onclick="checkAnswer()" class="btn-magic w-full text-white py-4 rounded-2xl font-bold text-lg shadow-md">
+                    <span id="submit-label">Check Answer</span> ✨
+                </button>
+            </div>
+
+            <!-- Solution (Hidden) -->
+            <div id="solution-box" class="hidden mb-6 p-5 bg-purple-50 border-2 border-purple-100 rounded-2xl text-purple-800 animate-pulse">
+                <div class="flex items-start gap-3">
+                    <span class="text-2xl">🪄</span>
+                    <div>
+                        <p class="font-bold text-sm uppercase mb-1" id="solution-title">Magic Solution:</p>
+                        <p id="solution-text" class="text-sm leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Nav -->
+            <div class="flex justify-between items-center pt-6 border-t border-pink-100">
+                <button id="prev-btn" onclick="navigate(-1)" class="text-pink-400 font-bold flex items-center gap-1 hover:text-pink-600 disabled:opacity-20">
+                    🌸 <span id="prev-label">Back</span>
+                </button>
+                <div class="flex gap-1 overflow-hidden" id="mini-dots"></div>
+                <button id="next-btn" onclick="navigate(1)" class="text-pink-400 font-bold flex items-center gap-1 hover:text-pink-600">
+                    <span id="next-label">Next</span> 🌸
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden glass-card rounded-3xl p-10 text-center animate-bounce-in">
+            <div class="text-7xl mb-6" id="result-emoji">💖</div>
+            <h2 class="text-3xl font-bold text-pink-600 mb-2 princess-font" id="result-title">Amazing Job!</h2>
+            <p class="text-gray-500 mb-8" id="result-desc">Kamu telah menyelesaikan tantangan Kerajaan Matematika!</p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-10">
+                <div class="bg-pink-50 p-6 rounded-3xl border-2 border-pink-100">
+                    <p class="text-pink-400 text-xs font-bold uppercase mb-1" id="res-correct-label">Correct</p>
+                    <p id="res-correct" class="text-4xl font-black text-pink-600">0</p>
+                </div>
+                <div class="bg-purple-50 p-6 rounded-3xl border-2 border-purple-100">
+                    <p class="text-purple-400 text-xs font-bold uppercase mb-1" id="res-wrong-label">Wrong</p>
+                    <p id="res-wrong" class="text-4xl font-black text-purple-600">0</p>
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="btn-magic text-white px-12 py-4 rounded-full font-bold text-lg">
+                Play Again 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const translations = {
+            id: {
+                langBtn: "English Mode",
+                topTitle: "Math Princess",
+                welcomeTitle: "Tantangan Matematika Ajaib",
+                welcomeDesc: "Selamat datang, Princess! Siap menaklukkan 25 tantangan angka tingkat lanjut?",
+                questLabel: "Soal",
+                submit: "Periksa Jawaban",
+                solution: "Solusi Ajaib:",
+                back: "Kembali",
+                next: "Lanjut",
+                finish: "Selesai",
+                correct: "Benar!",
+                wrong: "Belum tepat!",
+                tryAgain: "Coba sekali lagi, Princess! 🌸",
+                resTitle: "Luar Biasa!",
+                resDesc: "Kamu telah menyelesaikan petualangan di Kerajaan Matematika!",
+                resCorrect: "Benar",
+                resWrong: "Salah"
+            },
+            en: {
+                langBtn: "Mode Indonesia",
+                topTitle: "Math Princess",
+                welcomeTitle: "Magic Math Challenge",
+                welcomeDesc: "Welcome, Princess! Ready to conquer 25 advanced number challenges?",
+                questLabel: "Question",
+                submit: "Check Answer",
+                solution: "Magic Solution:",
+                back: "Back",
+                next: "Next",
+                finish: "Finish",
+                correct: "Correct!",
+                wrong: "Not quite!",
+                tryAgain: "Try once more, Princess! 🌸",
+                resTitle: "Amazing Job!",
+                resDesc: "You have completed the adventure in the Math Kingdom!",
+                resCorrect: "Correct",
+                resWrong: "Wrong"
+            }
+        };
+
+        const questions = [
+            // Numerical
+            { q_id: "12.450.000 - 8.675.400 + 1.230.950 = ...", q_en: "12,450,000 - 8,675,400 + 1,230,950 = ...", a: "5005550", s_id: "Lakukan pengurangan dulu, lalu hasilnya ditambah: 3.774.600 + 1.230.950 = 5.005.550.", s_en: "Subtract first, then add: 3,774,600 + 1,230,950 = 5,005,550." },
+            { q_id: "456,78 + 1.234,5 - 89,005 = ...", q_en: "456.78 + 1,234.5 - 89.005 = ...", a: "1602.275", s_id: "Pastikan tanda koma lurus. 1.691,28 - 89,005 = 1.602,275.", s_en: "Align the decimal points. 1,691.28 - 89.005 = 1,602.275." },
+            { q_id: "(7.800.000 + 2.150.000) - (4.235.000 - 1.100.000) = ...", q_en: "(7,800,000 + 2,150,000) - (4,235,000 - 1,100,000) = ...", a: "6815000", s_id: "Hitung tiap kurung: 9.950.000 - 3.135.000 = 6.815.000.", s_en: "Calculate each parenthesis: 9,950,000 - 3,135,000 = 6,815,000." },
+            { q_id: "0,985 + 12,4 - 5,6721 = ...", q_en: "0.985 + 12.4 - 5.6721 = ...", a: "7.7129", s_id: "13,385 - 5,6721 = 7,7129.", s_en: "13.385 - 5.6721 = 7.7129." },
+            { q_id: "n + 1.245.600 = 5.000.000 - 850.000. Berapa n?", q_en: "n + 1,245,600 = 5,000,000 - 850,000. What is n?", a: "2904400", s_id: "n = 4.150.000 - 1.245.600 = 2.904.400.", s_en: "n = 4,150,000 - 1,245,600 = 2,904,400." },
+            { q_id: "25 3/4 + 12,125 - 5,5 = ... (dalam desimal)", q_en: "25 3/4 + 12.125 - 5.5 = ... (in decimal)", a: "32.375", s_id: "25,75 + 12,125 - 5,5 = 37,875 - 5,5 = 32,375.", s_en: "25.75 + 12.125 - 5.5 = 37.875 - 5.5 = 32.375." },
+            { q_id: "Selisih antara 15,001 dan 8,9999 adalah ...", q_en: "The difference between 15.001 and 8.9999 is ...", a: "6.0011", s_id: "15,0010 - 8,9999 = 6,0011.", s_en: "15.0010 - 8.9999 = 6.0011." },
+            { q_id: "8.234.567 - 2.890.123 - 1.555.555 = ...", q_en: "8,234,567 - 2,890,123 - 1,555,555 = ...", a: "3788889", s_id: "Kurangi satu per satu: 5.344.444 - 1.555.555 = 3.788.889.", s_en: "Subtract step by step: 5,344,444 - 1,555,555 = 3,788,889." },
+            { q_id: "125,5 + 0,0075 + 1.000 = ...", q_en: "125.5 + 0.0075 + 1,000 = ...", a: "1125.5075", s_id: "125,5075 + 1.000 = 1.125,5075.", s_en: "125.5075 + 1,000 = 1,125.5075." },
+            { q_id: "A=4.500.000, B=1.250.500. Cari (A+A)-(B+B)!", q_en: "A=4,500,000, B=1,250,500. Find (A+A)-(B+B)!", a: "6499000", s_id: "9.000.000 - 2.501.000 = 6.499.000.", s_en: "9,000,000 - 2,501,000 = 6,499,000." },
+            { q_id: "10 - 0,0001 - 0,001 - 0,01 = ...", q_en: "10 - 0.0001 - 0.001 - 0.01 = ...", a: "9.9889", s_id: "10 - (0,0111) = 9,9889.", s_en: "10 - (0.0111) = 9.9889." },
+            { q_id: "4.321.000 + n = 10.000.000. n = ...", q_en: "4,321,000 + n = 10,000,000. n = ...", a: "5679000", s_id: "10.000.000 - 4.321.000 = 5.679.000.", s_en: "10,000,000 - 4,321,000 = 5,679,000." },
+            { q_id: "56,789 + 12,211 - 34,5 = ...", q_en: "56.789 + 12.211 - 34.5 = ...", a: "34.5", s_id: "69,0 - 34,5 = 34,5.", s_en: "69.0 - 34.5 = 34.5." },
+            { q_id: "2.500.000 kurangi 1.875.450 lalu tambah 325.000!", q_en: "Subtract 1,875,450 from 2,500,000 then add 325,000!", a: "949550", s_id: "624.550 + 325.000 = 949.550.", s_en: "624,550 + 325,000 = 949,550." },
+            { q_id: "0,1 + 0,01 + 0,001 + 0,0001 - 0,0111 = ...", q_en: "0.1 + 0.01 + 0.001 + 0.0001 - 0.0111 = ...", a: "0.1", s_id: "0,1111 - 0,0111 = 0,1.", s_en: "0.1111 - 0.0111 = 0.1." },
+            // Word Problems
+            { q_id: "Anggaran Rp 25jt. Bln 1 keluar Rp 8.750.500. Bln 2 naik Rp 1.250.000 dari bln 1. Sisa?", q_en: "Budget Rp 25m. Month 1 spent Rp 8,750,500. Month 2 spent Rp 1,250,000 more than Month 1. Remainder?", a: "6249000", s_id: "Bln 1: 8.750.500. Bln 2: 10.000.500. Total: 18.751.000. Sisa: 25jt - 18,751jt = 6.249.000.", s_en: "M1: 8,750,500. M2: 10,000,500. Total: 18,751,000. Left: 25m - 18.751m = 6,249,000." },
+            { q_id: "Penduduk 1.245.000. Lahir 12.500, Mati 8.450, Pindah keluar 3.200. Total sekarang?", q_en: "Population 1,245,000. Births 12,500, Deaths 8,450, Moved out 3,200. Total now?", a: "1245850", s_id: "1.245.000 + 12.500 - 8.450 - 3.200 = 1.245.850.", s_en: "1,245,000 + 12,500 - 8,450 - 3,200 = 1,245,850." },
+            { q_id: "Ibu punya 5,5 kg tepung. Pakai 1,25 kg dan 0,875 kg. Beli lagi 2,75 kg. Total?", q_en: "Mom has 5.5 kg flour. Uses 1.25 kg and 0.875 kg. Buys 2.75 kg more. Total?", a: "6.125", s_id: "5,5 - 1,25 - 0,875 + 2,75 = 3,375 + 2,75 = 6,125.", s_en: "5.5 - 1.25 - 0.875 + 2.75 = 3.375 + 2.75 = 6.125." },
+            { q_id: "Truk bawa 3.500 kg beras. Turun 1.125,5 kg dan 875,75 kg. Sisa di truk?", q_en: "Truck carries 3,500 kg rice. Unloads 1,125.5 kg and 875.75 kg. Remainder?", a: "1498.75", s_id: "3.500 - 1.125,5 - 875,75 = 1.498,75.", s_en: "3,500 - 1,125.5 - 875.75 = 1,498.75." },
+            { q_id: "Jarak 125,45 km. Sudah jalan 45,6 km dan 38,95 km. Sisa jarak?", q_en: "Distance 125.45 km. Already traveled 45.6 km and 38.95 km. Remaining distance?", a: "40.9", s_id: "125,45 - (45,6 + 38,95) = 125,45 - 84,55 = 40,9.", s_en: "125.45 - (45.6 + 38.95) = 125.45 - 84.55 = 40.9." },
+            { q_id: "Modal 10jt. Beli barang 4.550.000, alat 1.235.500. Untung 2.100.000. Uang sekarang?", q_en: "Capital 10m. Buys goods 4,550,000, gear 1,235,500. Profit 2,100,000. Total money?", a: "6314500", s_id: "Uang = (10jt - 4.550.000 - 1.235.500) + 2.100.000 = 4.214.500 + 2.100.000 = 6.314.500.", s_en: "Money = (10m - 4,550,000 - 1,235,500) + 2,100,000 = 4,214,500 + 2,100,000 = 6,314,500." },
+            { q_id: "Menara 120,5m. Tiang 3,75m. Penangkal 0,85m. Total tinggi?", q_en: "Tower 120.5m. Pole 3.75m. Rod 0.85m. Total height?", a: "125.1", s_id: "120,5 + 3,75 + 0,85 = 125,1.", s_en: "120.5 + 3.75 + 0.85 = 125.1." },
+            { q_id: "Air 1.500L. Pakai 425,25L dan 128,5L. Bocor 15,75L. Sisa?", q_en: "Water 1,500L. Used 425.25L and 128.5L. Leaked 15.75L. Remainder?", a: "930.5", s_id: "1.500 - 425,25 - 128,5 - 15,75 = 930,5.", s_en: "1,500 - 425.25 - 128.5 - 15.75 = 930.5." },
+            { q_id: "15.450 buku. Buang 1.235. Masuk 2.500 buku baru (450 buku bekas/sudah ada). Total buku unik?", q_en: "15,450 books. Toss 1,235. Recieve 2,500 new (450 are duplicates/old). Total unique books?", a: "16265", s_id: "15.450 - 1.235 + (2.500 - 450) = 14.215 + 2.050 = 16.265.", s_en: "15,450 - 1,235 + (2,500 - 450) = 14,215 + 2,050 = 16,265." },
+            { q_id: "Tabungan 8,5jt. Ambil 2.350.000 dan 1.125.500. Bunga 45.000. Sisa?", q_en: "Savings 8.5m. Withdraw 2,350,000 and 1,125,500. Interest 45,000. Remainder?", a: "5069500", s_id: "8.500.000 - 2.350.000 - 1.125.500 + 45.000 = 5.069.500.", s_en: "8,500,000 - 2,350,000 - 1,125,500 + 45,000 = 5,069,500." }
+        ];
+
+        let state = {
+            lang: 'en',
+            current: 0,
+            score: 0,
+            wrong: 0,
+            attempts: 2,
+            history: Array(questions.length).fill(null) // null, 'correct', 'wrong'
+        };
+
+        function toggleLanguage() {
+            state.lang = state.lang === 'en' ? 'id' : 'en';
+            updateStaticText();
+            loadQuestion();
+        }
+
+        function updateStaticText() {
+            const t = translations[state.lang];
+            document.getElementById('lang-label').innerText = t.langBtn;
+            document.getElementById('top-title').innerText = t.topTitle;
+            document.getElementById('welcome-title').innerText = t.welcomeTitle;
+            document.getElementById('welcome-desc').innerText = t.welcomeDesc;
+            document.getElementById('quest-label').innerText = t.questLabel;
+            document.getElementById('submit-label').innerText = t.submit;
+            document.getElementById('solution-title').innerText = t.solution;
+            document.getElementById('prev-label').innerText = t.back;
+            document.getElementById('next-label').innerText = (state.current === questions.length - 1) ? t.finish : t.next;
+            
+            // Result screen
+            document.getElementById('result-title').innerText = t.resTitle;
+            document.getElementById('result-desc').innerText = t.resDesc;
+            document.getElementById('res-correct-label').innerText = t.resCorrect;
+            document.getElementById('res-wrong-label').innerText = t.resWrong;
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            updateStaticText();
+            renderDots();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[state.current];
+            const isAnswered = state.history[state.current] !== null;
+
+            document.getElementById('progress-text').innerText = `${(state.current + 1).toString().padStart(2, '0')} / ${questions.length}`;
+            document.getElementById('question-text').innerText = state.lang === 'id' ? q.q_id : q.q_en;
+            document.getElementById('solution-text').innerText = state.lang === 'id' ? q.s_id : q.s_en;
+            
+            const input = document.getElementById('answer-input');
+            const submitBtn = document.getElementById('submit-btn');
+            
+            input.value = "";
+            input.disabled = isAnswered;
+            submitBtn.disabled = isAnswered;
+            document.getElementById('solution-box').classList.add('hidden');
+
+            if (!isAnswered) {
+                state.attempts = 2;
+            } else {
+                state.attempts = 0;
+                document.getElementById('solution-box').classList.remove('hidden');
+            }
+
+            updateHearts();
+            updateNavigation();
+            updateDots();
+        }
+
+        function updateHearts() {
+            const container = document.getElementById('heart-container');
+            container.innerHTML = '';
+            for(let i=0; i<2; i++) {
+                const heart = document.createElement('span');
+                heart.innerText = i < state.attempts ? '💖' : '🤍';
+                heart.className = i < state.attempts ? 'text-2xl sparkle' : 'text-2xl opacity-30';
+                container.appendChild(heart);
+            }
+        }
+
+        function checkAnswer() {
+            const raw = document.getElementById('answer-input').value.trim();
+            // Clean input: remove dots and change comma to dot for internal check
+            const cleanInput = raw.replace(/\./g, '').replace(/,/g, '.');
+            const q = questions[state.current];
+            const t = translations[state.lang];
+            const submitBtn = document.getElementById('submit-btn');
+
+            if (!raw) return;
+
+            const isCorrect = cleanInput === q.a;
+
+            if (isCorrect) {
+                state.score++;
+                state.history[state.current] = 'correct';
+                finalizeQuestion(t.correct, "text-pink-600");
+            } else {
+                state.attempts--;
+                updateHearts();
+                if (state.attempts > 0) {
+                    tempFeedback(t.tryAgain, "text-orange-400");
+                } else {
+                    state.wrong++;
+                    state.history[state.current] = 'wrong';
+                    finalizeQuestion(t.wrong, "text-purple-600");
+                }
+            }
+        }
+
+        function tempFeedback(msg, colorClass) {
+            const label = document.getElementById('submit-label');
+            const original = translations[state.lang].submit;
+            label.innerText = msg;
+            label.parentElement.classList.add(colorClass);
+            setTimeout(() => {
+                label.innerText = original;
+                label.parentElement.classList.remove(colorClass);
+            }, 2000);
+        }
+
+        function finalizeQuestion(msg, colorClass) {
+            document.getElementById('answer-input').disabled = true;
+            document.getElementById('submit-btn').disabled = true;
+            document.getElementById('solution-box').classList.remove('hidden');
+            document.getElementById('submit-label').innerText = msg;
+            updateDots();
+        }
+
+        function navigate(dir) {
+            const next = state.current + dir;
+            if (next >= 0 && next < questions.length) {
+                state.current = next;
+                loadQuestion();
+            } else if (next === questions.length) {
+                showResults();
+            }
+        }
+
+        function updateNavigation() {
+            document.getElementById('prev-btn').disabled = state.current === 0;
+            const nextLabel = state.current === questions.length - 1 ? translations[state.lang].finish : translations[state.lang].next;
+            document.getElementById('next-label').innerText = nextLabel;
+        }
+
+        function renderDots() {
+            const container = document.getElementById('mini-dots');
+            container.innerHTML = '';
+            for(let i=0; i<questions.length; i++) {
+                const d = document.createElement('div');
+                d.className = "w-2 h-2 rounded-full bg-pink-100 transition-all";
+                d.id = `dot-${i}`;
+                container.appendChild(d);
+            }
+        }
+
+        function updateDots() {
+            for(let i=0; i<questions.length; i++) {
+                const d = document.getElementById(`dot-${i}`);
+                if (i === state.current) {
+                    d.className = "w-4 h-2 rounded-full bg-pink-500";
+                } else if (state.history[i] === 'correct') {
+                    d.className = "w-2 h-2 rounded-full bg-green-400";
+                } else if (state.history[i] === 'wrong') {
+                    d.className = "w-2 h-2 rounded-full bg-purple-400";
+                } else {
+                    d.className = "w-2 h-2 rounded-full bg-pink-100";
+                }
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('res-correct').innerText = state.score;
+            document.getElementById('res-wrong').innerText = state.wrong;
+
+            if (state.score === 25) {
+                document.getElementById('result-emoji').innerText = "👸✨";
+            } else if (state.score > 15) {
+                document.getElementById('result-emoji').innerText = "🌸💖";
+            } else {
+                document.getElementById('result-emoji').innerText = "⭐🏰";
+            }
+        }
+
+        // Listen for Enter key
+        document.getElementById('answer-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && state.attempts > 0 && state.history[state.current] === null) {
+                checkAnswer();
+            }
+        });
+
+        // Initialize view
+        updateStaticText();
+    </script>
+</body>
+</html>
